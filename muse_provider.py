@@ -1,4 +1,5 @@
 """Local Linux Gadget SDK bridge. Windows runs the same helper inside WSL."""
+import io
 import json
 import os
 from pathlib import Path
@@ -8,7 +9,26 @@ import tempfile
 import uuid
 
 
+MAX_IMAGE = 2 * 1024 * 1024
+
+
+def fit_image(png):
+    """Preserve aspect ratio so normalized click coordinates stay valid."""
+    if len(png) <= MAX_IMAGE:
+        return png
+    from PIL import Image
+    with Image.open(io.BytesIO(png)) as source:
+        frame = source.convert("RGB")
+    while True:
+        frame.thumbnail(tuple(max(1, v * 3 // 4) for v in frame.size))
+        output = io.BytesIO()
+        frame.save(output, format="PNG")
+        if output.tell() <= MAX_IMAGE:
+            return output.getvalue()
+
+
 def request(prompt, png):
+    png = fit_image(png)
     if os.name == "nt":
         # Keep the screenshot on stdin and create the temporary file in Linux.
         command = ["wsl.exe", "--exec", "python3", "-c", Path(__file__).read_text("utf8")]

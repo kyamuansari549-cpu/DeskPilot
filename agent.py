@@ -42,6 +42,7 @@ except ImportError:
 
 try:
     import mss
+    import mss.tools
     import pyautogui
 except ImportError:  # allow importing this module for tests without GUI deps
     mss = None
@@ -101,7 +102,7 @@ def load_env() -> None:
 
 
 def screenshot_png() -> bytes:
-    with mss.MSS() as sct:
+    with mss.mss() as sct:
         shot = sct.grab(sct.monitors[1])  # primary monitor
         return mss.tools.to_png(shot.rgb, shot.size)
 
