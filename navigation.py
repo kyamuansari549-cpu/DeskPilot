@@ -2,7 +2,6 @@
 import json
 import re
 import subprocess
-import uuid
 
 import muse_provider
 from safety import needs_approval
@@ -20,13 +19,14 @@ def extract_text(task):
 
 
 def launch_decision():
-    # A dedicated text-only side chat. No shell, desktop or user text.
+    # Same stable DeskPilot chat as every other request. No shell or user text.
     prompt = ('Task: start a new blank Notepad document for typing. '
               'Available actions: open_notepad or fail. Return only JSON '
               '{"action":"open_notepad"} if appropriate, otherwise {"action":"fail"}. '
               'Do not perform any action yourself.')
     result = subprocess.run(muse_provider.wsl_prefix() + [
-        "musegadget", "send-user-msg", "--wait", "60", "--session-id", str(uuid.uuid4()), prompt
+        "musegadget", "send-user-msg", "--wait", "60",
+        "--session-id", muse_provider.session_id(), prompt
     ], capture_output=True, timeout=80, check=True)
     if json.loads(result.stdout) != {"action": "open_notepad"}:
         raise RuntimeError("Muse declined Notepad launch")

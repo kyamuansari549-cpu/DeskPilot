@@ -134,3 +134,28 @@ class Privacy(unittest.TestCase):
         with patch.dict('os.environ', PROVIDER='musee'):
             with self.assertRaises(agent.ModelError):
                 agent.provider_order()
+
+
+class StableSession(unittest.TestCase):
+    def test_session_id_reused_and_shared(self):
+        import muse_provider, navigation, os, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            saved = Path(folder) / ".deskpilot-session-id"
+            with patch.dict('os.environ', {}, clear=False), \
+                 patch.object(muse_provider, 'SESSION_FILE', saved):
+                os.environ.pop('DESKPILOT_MUSE_SESSION_ID', None)
+                first = muse_provider.session_id()
+                self.assertEqual(first, muse_provider.session_id())
+                self.assertEqual(saved.read_text().strip(), first)
+                # navigation must land in the same chat, not a new one
+                with patch('navigation.subprocess.run',
+                           return_value=Mock(stdout=b'{"action":"open_notepad"}')) as call:
+                    navigation.launch_decision()
+                command = call.call_args[0][0]
+                self.assertEqual(command[command.index('--session-id') + 1], first)
+
+    def test_session_id_env_override(self):
+        import muse_provider
+        with patch.dict('os.environ', DESKPILOT_MUSE_SESSION_ID='fixed-id'):
+            self.assertEqual(muse_provider.session_id(), 'fixed-id')

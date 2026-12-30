@@ -6,3 +6,4 @@ logs/
 __pycache__/
 *.pyc
 .venv/
+.deskpilot-session-id
