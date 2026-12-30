@@ -83,3 +83,10 @@ class MuseProvider(unittest.TestCase):
         with patch('muse_provider.subprocess.run', side_effect=fake), patch('muse_provider.os.name', 'posix'):
             muse_provider.request('look', b'png')
         self.assertFalse(paths[0].exists())
+
+
+class Privacy(unittest.TestCase):
+    def test_unknown_provider(self):
+        with patch.dict('os.environ', PROVIDER='musee'):
+            with self.assertRaises(agent.ModelError):
+                agent.provider_order()

@@ -31,6 +31,8 @@ an approval is waiting), done (happy eyes), error (crossed eyes).
 from __future__ import annotations
 
 import math
+import os
+import subprocess
 import queue
 import threading
 import tkinter as tk
@@ -75,6 +77,19 @@ def describe_action(action) -> str:
     else:
         base = kind
     return f"{base} - {reason}" if reason else base
+
+
+def speak_status(ok):
+    """Use Windows offline speech. Only fixed status strings reach PowerShell."""
+    message = "Task completed" if ok else "Task stopped"
+    try:
+        subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                        "Add-Type -AssemblyName System.Speech; "
+                        "$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+                        f"$voice.Speak('{message}')"], timeout=12, check=True,
+                       creationflags=subprocess.CREATE_NO_WINDOW)
+    except (OSError, subprocess.SubprocessError):
+        print("Status speech unavailable")
 
 
 class DeskPilotBar:
@@ -473,6 +488,9 @@ class DeskPilotBar:
             result = agent.run(task, on_step=self._on_step,
                                approve=self.approve,
                                stop_event=self.stop_event)
+            if self.stop_event.is_set():
+                self.ui_queue.put(("done", "Rok diya."))
+                return
             ok = result == 0
             self.ui_queue.put(("done", "Ho gaya." if ok else
                                "Task pura nahi hua (status dekho / logs)."))
@@ -495,6 +513,8 @@ class DeskPilotBar:
         self.entry.configure(state="normal")
         self.entry.focus_set()
         ok = message.startswith("Ho gaya")
+        if os.name == "nt" and os.getenv("VOICE_STATUS") == "1":
+            threading.Thread(target=speak_status, args=(ok,), daemon=True).start()
         self._set_avatar_state("done" if ok else "error")
         self.root.after(3000, lambda: self._set_avatar_state(
             "idle" if not (self.worker and self.worker.is_alive())
@@ -541,7 +561,7 @@ class DeskPilotBar:
                 raise RuntimeError("kuch suna nahi")
             raw = np.concatenate(frames).tobytes()
             audio = sr.AudioData(raw, SAMPLE_RATE, 2)
-            text = sr.Recognizer().recognize_google(audio, language="en-IN")
+            text = sr.Recognizer().recognize_google(audio, language=os.getenv("VOICE_LANGUAGE", "en-IN"))
             self.ui_queue.put(("voice_text", text))
         except Exception as exc:  # noqa: BLE001
             self.recording = False
@@ -558,6 +578,8 @@ class DeskPilotBar:
 
 
 def main() -> None:
+    import agent
+    agent.load_env()
     root = tk.Tk()
     root.title("DeskPilot")
     DeskPilotBar(root)

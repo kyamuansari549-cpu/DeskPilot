@@ -205,6 +205,8 @@ PROVIDERS = {"gemini": ask_gemini, "cloudflare": ask_cloudflare, "muse": ask_mus
 def provider_order() -> list[str]:
     """Which providers to try, in order, from PROVIDER in .env."""
     choice = os.environ.get("PROVIDER", "auto").strip().lower()
+    if choice != "auto" and choice not in PROVIDERS:
+        raise ModelError("Unknown PROVIDER. Check .env before sharing screenshots.")
     if choice in PROVIDERS:
         return [choice]
     # auto: Gemini first if it has a key, else Cloudflare first.
@@ -346,6 +348,8 @@ def run(task: str, on_step=None, approve=None, stop_event=None) -> int:
     approve_fn = approve or _terminal_approve
 
     def log(line: str) -> None:
+        if os.getenv("DESKPILOT_LOGS") != "1":
+            return
         print(line)
         emit({"type": "log", "message": line})
         with log_path.open("a", encoding="utf-8") as fh:

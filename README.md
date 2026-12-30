@@ -1,4 +1,34 @@
 # DeskPilot
+## Changes since the v4 archive
+
+The original commit is tagged `v4-original`. The three commits after it cover safety,
+Muse provider selection, and voice and privacy settings.
+
+* Stop discards a pending model response. An in-flight network request or an action
+  already executing can still finish. Keep the desktop supervised. Window title checks
+  cannot detect all sensitive content or other visible windows.
+* Detailed logs are off by default. Set `DESKPILOT_LOGS=1` only when debugging.
+  Logs may contain prompts and typed text. Screens and visible controls go to the selected provider.
+* Set `VOICE_LANGUAGE=hi-IN` for Hindi recognition or keep `en-IN` for Indian English.
+  The microphone sends recordings to Google. Review the transcript before starting.
+  Set `VOICE_STATUS=1` for Windows offline spoken completion or stop notifications.
+
+### Experimental personal Muse provider
+
+For personal use under [Meta's SDK terms](https://gadgets.muse.ai/sdk-terms).
+In your default WSL Linux distribution install Python 3 and follow the
+[Linux SDK pairing instructions](https://github.com/meta/muse-gadget-sdk/tree/main/linux).
+From Windows verify `wsl.exe --exec musegadget send-user-msg --wait 60 "Reply OK"`.
+The CLI must be on the noninteractive WSL PATH. Set `PROVIDER=muse` in the Windows
+project's .env and restart DeskPilot. Try a harmless task on an empty desktop first.
+Each step uses a fresh side chat and sends the task, step history, visible controls and
+a screenshot. Invalid responses stop the run. No Gemini or Cloudflare fallback in this mode.
+The separate Bluetooth receiver below is optional and is not required for this provider.
+Live WSL compatibility, response format and bonus quota consumption require verification
+with a paired account. Check usage before and after. Never commit pairing records.
+
+Run offline tests with `python -m unittest discover -s tests` (requires Tkinter).
+
 
 A small computer-use agent: you give it a task in plain language, it
 looks at your screen, and a vision model decides one action at a time
