@@ -98,3 +98,12 @@ Matched the supplied Windows idle reference at 300 x 45 pixels, centered
 23 pixels from the top. Clicking expands a custom task and review panel.
 Windows UI checks covered sizing, transcript review, draft retention,
 pause, resume, stop and reset. 114 tests ran with one Linux-only skip.
+
+## Phase 13 checkpoint - in progress
+
+User requested continuous local Hindi/English voice commands, silent written
+responses in a white rounded overlay on the right and a visible quit X.
+Keep DeskPilot closed until the user asks to launch it. Local multilingual
+Whisper base is installed under .venv/voice-base. live_voice.py contains
+the local recognizer. UI wiring, interrupt tests and final validation pending.
+This checkpoint does not enable recording or automatic execution.
