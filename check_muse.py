@@ -40,14 +40,17 @@ def main():
     parser.add_argument('--ble', action='store_true', help='Check Linux BLE before first pairing')
     args = parser.parse_args()
     windows = os.name == 'nt'
-    prefix = ['wsl.exe', '--exec'] if windows else []
+    import agent
+    import muse_provider
+    agent.load_env()
+    prefix = muse_provider.wsl_prefix() if windows else []
     checks = [
         ('Python 3.10+', sys.version_info >= (3, 10)),
         ('Pillow', ['-c', 'from PIL import Image']),
         *((f"Import {module}", ["-c", f"import {module}"])
           for module in ("tkinter", "mss.tools", "pyautogui", "uiautomation") if windows),
         ('Muse provider selected in .env', ['-c', 'import agent; agent.load_env(); raise SystemExit(agent.provider_order()!=["muse"])']),
-        *([("WSL default distro", ["wsl.exe", "--exec", "/bin/true"])] if windows else []),
+        *([("WSL selected distro", prefix + ["/bin/true"])] if windows else []),
         ('Linux Python 3.9+', prefix + ['python3','-c','import sys; raise SystemExit(sys.version_info < (3,9))']),
         ('Gadget SDK CLI', prefix + ['musegadget','send-user-msg','--help']),
     ]
@@ -74,7 +77,7 @@ def main():
                 passed = False
         print('PASS' if passed else 'FAIL', name, flush=True)
         if not passed:
-            if name == "WSL default distro":
+            if name == "WSL selected distro":
                 print(wsl_hint(diagnostic))
                 linux_ready = False
             elif name == 'Linux BLE':

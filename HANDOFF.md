@@ -27,3 +27,18 @@ Ran --ble on Windows. WSL disk failure blocked controller detection. No pairing 
 ## Phase 8 - Pause supervised runs and support Windows Unicode input
 
 Windows suite ran 105 tests with one Linux-only skip and no failures. Hidden Tk smoke passed Pause, Resume and synthetic Hindi transcript review. Simulated approval, cancellation, stale replies, disconnect after one click and Unicode event construction passed. Voice stays push-to-talk per turn and screen updates stay task-scoped. Memory remains off. Real microphone, target editor input and live Muse desktop actions remain unverified.
+
+## Phase 9 - Separate WSL target and SDK setup
+
+Configured DeskPilot-Ubuntu (Ubuntu 24.04, WSL2) using MUSE_WSL_DISTRO in
+the ignored local .env. The original default Ubuntu registration is unchanged.
+Linux Python 3.12.3, the official musegadget CLI and the running SDK service
+passed offline checks. The service account is non-admin. Windows drive
+automount and interop are disabled in the dedicated distro configuration.
+BlueZ and Realtek firmware are installed. The BLE check found no controller.
+USB forwarding, token setup, phone pairing, live quota checks and supervised
+Muse tasks remain pending. Keep the adapter on Windows outside pairing.
+
+Windows ran 106 tests with one Linux-only skip and no failures. A separate
+mock CLI check in WSL verified temporary image removal. Windows SendInput
+typed mixed Hindi and English into a temporary focused Tk editor correctly.

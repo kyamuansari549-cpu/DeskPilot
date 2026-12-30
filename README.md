@@ -9,7 +9,7 @@ Double-click **SetupMuse.bat** first. It installs dependencies in .venv and crea
    This reads the default Linux controller's BlueZ power and peripheral role.
    Missing tools or unreported roles leave BLE unverified. A pass cannot prove pairing.
    Review Linux command and file access before authorizing the SDK on your phone.
-   Once paired, double-click **CheckMuse.bat**. For CLI failures verify the default WSL distro, Python 3.9+
+   Once paired, double-click **CheckMuse.bat**. For CLI failures verify the selected WSL distro, Python 3.9+
    and the SDK installation below. For pairing issues run `sudo musegadget doctor` inside Linux.
 4. After offline checks pass, record your exact bonus balance and regular allowance.
    Pause other Muse tasks. Choose Y to send one generated color image. No desktop is captured.
@@ -34,7 +34,21 @@ Muse provider selection, and voice and privacy settings.
 ### Experimental personal Muse provider
 
 For personal use under [Meta's SDK terms](https://gadgets.muse.ai/sdk-terms).
-In your default WSL Linux distribution install Python 3 and follow the
+To use a separate distro without changing the Windows default, set
+`MUSE_WSL_DISTRO=DeskPilot-Ubuntu` in the local `.env` using the exact
+name from `wsl --list --verbose`. An empty setting uses the default.
+Diagnostics and requests use the same setting. The bridge starts in
+`/` and passes images over stdin so Windows drive mounts are optional.
+
+Run the service under a dedicated non-admin account. The paired SDK can
+execute commands and modify files with that account's permissions.
+Consider disabling automatic drive mounts and Windows interop in this
+distro before pairing. Use the official installer's hidden token prompt.
+With [USB/IP](https://learn.microsoft.com/windows/wsl/connect-usb),
+Windows loses access to the attached adapter until it is detached.
+Keep a wired input device available.
+
+In your selected WSL Linux distribution install Python 3 and follow the
 [Linux SDK pairing instructions](https://github.com/meta/muse-gadget-sdk/tree/main/linux).
 Initial pairing needs Bluetooth LE visible to Linux. Windows Bluetooth availability alone does not establish WSL support. The SDK can give Muse command and file access on the Linux host. Review its permissions before pairing.
 The CLI must be on the noninteractive WSL PATH. Set `PROVIDER=muse` in the Windows

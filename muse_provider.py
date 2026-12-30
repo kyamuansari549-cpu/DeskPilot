@@ -12,6 +12,12 @@ import uuid
 MAX_IMAGE = 2 * 1024 * 1024
 
 
+def wsl_prefix():
+    distro = os.getenv("MUSE_WSL_DISTRO", "").strip()
+    target = ["--distribution", distro] if distro else []
+    return ["wsl.exe", *target, "--cd", "/", "--exec"]
+
+
 def fit_image(png):
     """Preserve aspect ratio so normalized click coordinates stay valid."""
     if len(png) <= MAX_IMAGE:
@@ -31,7 +37,7 @@ def request(prompt, png):
     png = fit_image(png)
     if os.name == "nt":
         # Keep the screenshot on stdin and create the temporary file in Linux.
-        command = ["wsl.exe", "--exec", "python3", "-c", Path(__file__).read_text("utf8")]
+        command = wsl_prefix() + ["python3", "-c", Path(__file__).read_text("utf8")]
         result = subprocess.run(command, input=json.dumps(prompt).encode() + b"\n" + png,
                                 capture_output=True, timeout=85)
     else:
