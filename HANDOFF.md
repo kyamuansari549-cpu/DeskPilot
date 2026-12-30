@@ -55,3 +55,17 @@ check_muse.py --ble passed all checks while attached. Windows Bluetooth was
 restored and the USB binding removed. Reattach before initial pairing and
 repeat the firmware step if necessary. Local token prompt launch was blocked.
 No token entered, phone pairing, live image, quota or desktop run verified.
+
+### Phase 9 - Official pairing and live image verified
+
+The official interactive SDK installer completed phone pairing in the
+dedicated distribution. The SDK reported paired and the service was active.
+Both local credential files are root-owned with mode 0600. USB forwarding
+was detached and unbound, and the Windows Realtek adapter returned to OK.
+With Bluetooth returned to Windows, one approved check_muse.py --live
+probe passed the generated color and JSON checks (exit 0). No desktop was
+captured. This confirms the image round trip, without establishing which
+allowance was charged. Do not repeat the probe automatically.
+The Windows regression suite ran 106 tests with one Linux-only skip.
+Supervised live desktop operation remains unverified. Review visible
+content and get consent before sending screenshots or performing actions.

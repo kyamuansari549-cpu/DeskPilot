@@ -102,8 +102,9 @@ def main():
         passed = probe()
     except Exception:
         passed = False
-    print('PASS' if passed else 'FAIL', 'Muse image and JSON response. Check pairing if failed.')
-    print('Compare your bonus balance in Muse after usage updates. This test cannot read it.')
+    print('PASS Muse image and JSON response.' if passed else
+          'FAIL Muse image or JSON response. Check pairing and service status.')
+    print('Compare regular and bonus balances after usage updates. This test cannot read them.')
     return 0 if passed else 2
 
 
