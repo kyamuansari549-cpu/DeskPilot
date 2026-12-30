@@ -81,3 +81,13 @@ No general desktop navigation, mouse targeting, voice or billing verification.
 Windows regression suite ran 108 tests with one Linux-only skip and no failures.
 The owner reported weekly usage unchanged at 17% after the earlier image
 probes, with additional usage shown as 0% (5B left). Actual charges unknown.
+
+## Phase 11 - Muse Notepad navigation and reviewed voice input
+
+Live Windows run passed the Muse launch decision, local Notepad startup,
+editor image, mouse click, mixed Hindi/English input and exact readback.
+No desktop-wide screenshot was needed. The dedicated route is limited to
+Notepad. The regular desktop route remains separate. Windows ran 113 tests
+with one Linux-only skip and no failures. A hidden Tk smoke test used a
+synthetic Hindi transcript, reviewed Start and a mocked navigation worker.
+An input device was detected. Real speech recognition remains unverified.

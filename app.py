@@ -141,6 +141,7 @@ class DeskPilotBar:
                               relief="flat", font=FONT)
         self.entry.pack(side="left", fill="x", expand=True, ipady=5, padx=(0, 6))
         self.entry.bind("<Return>", lambda _e: self.toggle_run())
+        self.entry.bind("<KeyRelease>", self.preview_scope)
         self.entry.focus_set()
 
         self.mic_btn = self._button(top, "Mic", self.toggle_record)
@@ -411,7 +412,7 @@ class DeskPilotBar:
                     self.recording = False
                     self.entry.delete(0, "end")
                     self.entry.insert(0, payload)
-                    self.set_status("Voice samajh aa gayi. Check karke Start dabao.")
+                    self.preview_scope()
                     self.mic_btn.configure(text="Mic", bg=BG_ENTRY, fg=FG)
                     self._set_avatar_state("idle")
                 elif kind == "voice_error":
@@ -476,6 +477,16 @@ class DeskPilotBar:
         check_stop()
 
     # ------------------------------------------------------------ run/stop
+    def preview_scope(self, event=None):
+        if self.recording or (self.worker and self.worker.is_alive()):
+            return
+        from navigation import extract_text
+        if (os.getenv("PROVIDER", "").strip().lower() == "muse" and
+                extract_text(self.entry.get().strip()) is not None):
+            self.set_status("Notepad only: blank editor + text Muse ko jayega. Review karke Start dabao.")
+        else:
+            self.set_status("Desktop mode: screen aur controls share honge. Review karke Start dabao.")
+
     def toggle_pause(self):
         self.pause.toggle()
         self.pause_btn.configure(text="Resume" if self.pause.active else "Pause")

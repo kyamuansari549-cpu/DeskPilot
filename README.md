@@ -303,3 +303,26 @@ It leaves the test tab open and unsaved. Close it without saving after review.
 The check requires a Pillow build with ImageGrab window support and a
 compatible Windows Notepad editor. During Unicode typing, Stop or Pause
 can leave partial text and ends the task to avoid duplicate input.
+
+### Phase 11 supervised Muse navigation
+
+On Windows with PROVIDER=muse, type or dictate one of these commands.
+
+- Open Notepad and type Hello DeskPilot
+- Notepad kholo aur likho Namaste
+- नोटपैड खोलो और लिखो नमस्ते दुनिया
+
+Use Mic to begin and press it again to transcribe via Google. Check the
+transcript and the scope label before Start. **Notepad only** runs the
+restricted flow. Other tasks use the general desktop agent and can send
+desktop screenshots and visible controls. Voice language defaults to en-IN.
+Set VOICE_LANGUAGE=hi-IN in .env and restart for Hindi recognition.
+
+The restricted flow makes up to three Muse requests (launch decision,
+click and typing). It opens a temporary file via Windows Notepad, checks
+the proposed click against the editor, shares blank editor images and
+the requested text, then checks exact text locally. Keep the editor
+focused and unobstructed. Use one non-sensitive line of up to 500 printable
+characters. Stop or Pause cancels this flow. Check partial input before
+starting again. The temporary file remains and the open text is unsaved.
+Other apps do not have this dedicated launch and readback flow.

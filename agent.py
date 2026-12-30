@@ -297,7 +297,7 @@ def execute(action: dict, controls: list[dict] | None = None, *, input_guard=Non
         if action.get("target") or ("x" in action and "y" in action):
             pyautogui.click(*click_point())
             time.sleep(0.3)
-        if os.name == 'nt' and not action["text"].isascii():
+        if os.name == 'nt' and (input_guard or not action["text"].isascii()):
             from unicode_input import type_unicode
             type_unicode(action["text"], input_guard or pyautogui.failSafeCheck)
         else:
@@ -347,6 +347,17 @@ def run(task: str, on_step=None, approve=None, stop_event=None, pause=None) -> i
         return 1
     load_env()
     pyautogui.FAILSAFE = True  # mouse to a corner = emergency stop
+    if os.name == "nt" and os.getenv("PROVIDER", "").strip().lower() == "muse":
+        from navigation import extract_text, run_note
+        note = extract_text(task)
+        if note is not None:
+            try:
+                run_note(note, emit, stop_event, pause)
+                return 0
+            except Exception as exc:
+                message = str(exc) if isinstance(exc, RuntimeError) else "Notepad or Muse unavailable. Check the editor."
+                emit({"type": "error", "message": message})
+                return 1
     LOG_DIR.mkdir(exist_ok=True)
     log_path = LOG_DIR / f"run-{datetime.now():%Y%m%d-%H%M%S}.log"
     history: list[str] = []
