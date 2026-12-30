@@ -23,6 +23,12 @@ def probe():
     return result['action'] == 'done' and result.get('reason', '').strip().lower() == color
 
 
+def wsl_hint(output):
+    if b'MountDisk/ERROR_PATH_NOT_FOUND' in output.replace(b'\x00', b''):
+        return 'WSL disk path missing. Locate or restore ext4.vhdx. Avoid unregistering the distro.'
+    return 'Run wsl --list --verbose in PowerShell. Check the default distribution.'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', action='store_true')
@@ -34,9 +40,9 @@ def main():
         ('Pillow', ['-c', 'from PIL import Image']),
         *((f"Import {module}", ["-c", f"import {module}"])
           for module in ("tkinter", "mss.tools", "pyautogui", "uiautomation") if windows),
-        ('Muse provider selected in .env', ['-c', 'import agent; agent.load_env(); assert agent.provider_order()==["muse"]']),
+        ('Muse provider selected in .env', ['-c', 'import agent; agent.load_env(); raise SystemExit(agent.provider_order()!=["muse"])']),
         *([("WSL default distro", ["wsl.exe", "--exec", "/bin/true"])] if windows else []),
-        ('Linux Python 3.9+', prefix + ['python3','-c','import sys; assert sys.version_info >= (3,9)']),
+        ('Linux Python 3.9+', prefix + ['python3','-c','import sys; raise SystemExit(sys.version_info < (3,9))']),
         ('Gadget SDK CLI', prefix + ['musegadget','send-user-msg','--help']),
     ]
     ready = linux_ready = True
@@ -49,14 +55,17 @@ def main():
         else:
             if command[0] == '-c':
                 command = [sys.executable] + command
+            diagnostic = b''
             try:
-                passed = subprocess.run(command, capture_output=True, timeout=20).returncode == 0
+                result = subprocess.run(command, capture_output=True, timeout=20)
+                passed = result.returncode == 0
+                diagnostic = result.stdout + result.stderr
             except (OSError, subprocess.TimeoutExpired):
                 passed = False
         print('PASS' if passed else 'FAIL', name, flush=True)
         if not passed:
             if name == "WSL default distro":
-                print("Run wsl --list --verbose in PowerShell. Check the default distribution.")
+                print(wsl_hint(diagnostic))
                 linux_ready = False
             elif name == "Linux Python 3.9+":
                 print("Check python3 --version inside Linux.")

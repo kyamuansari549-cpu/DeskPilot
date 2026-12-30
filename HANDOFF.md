@@ -15,3 +15,7 @@ The owner's phase 5 ZIP check passed Python and Pillow but failed desktop import
 8. Test supervised harmless tasks, cancellation, approval and connection loss. Improve status and recovery without replaying actions. Then evaluate opt-in conversational voice, Hindi typing and screen updates with explicit pause controls. Keep memory opt-in.
 
 Keep phase commits separate, run regression tests and record actual results and unresolved issues here. Report progress in Hinglish.
+
+## Phase 6 - Diagnose missing WSL disks during offline setup
+
+SetupMuse.bat --local succeeded on Windows Python 3.12.10. Pillow, desktop imports and Muse selection passed. Ubuntu is the default WSL2 distro but MountDisk/ERROR_PATH_NOT_FOUND prevents startup. Linux Python and CLI checks remain blocked. Recover the registered disk before retrying. Offline suite ran 100 tests with one Linux-only skip and no failures.
