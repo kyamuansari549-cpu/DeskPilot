@@ -42,3 +42,16 @@ Muse tasks remain pending. Keep the adapter on Windows outside pairing.
 Windows ran 106 tests with one Linux-only skip and no failures. A separate
 mock CLI check in WSL verified temporary image removal. Windows SendInput
 typed mixed Hindi and English into a temporary focused Tk editor correctly.
+
+### Phase 9 follow-up - real BLE verification
+
+usbipd-win 5.3.0 temporarily attached the Realtek adapter to DeskPilot-Ubuntu.
+The WSL kernel could not find rtl8852bu firmware in the distro alone. Staging
+the uncompressed firmware and config from Ubuntu linux-firmware-realtek in
+a root-only temporary folder under /mnt/wsl (rtl_bt subdirectory), temporarily
+setting firmware_class.path to that folder and reloading btusb fixed it.
+Reset the firmware path after loading. BlueZ reported powered and peripheral.
+check_muse.py --ble passed all checks while attached. Windows Bluetooth was
+restored and the USB binding removed. Reattach before initial pairing and
+repeat the firmware step if necessary. Local token prompt launch was blocked.
+No token entered, phone pairing, live image, quota or desktop run verified.
