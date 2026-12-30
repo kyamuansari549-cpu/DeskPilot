@@ -92,6 +92,15 @@ def speak_status(ok):
         print("Status speech unavailable")
 
 
+class Pause:
+    active = False
+    generation = 0
+
+    def toggle(self):
+        self.active = not self.active
+        self.generation += 1
+
+
 class DeskPilotBar:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -135,6 +144,8 @@ class DeskPilotBar:
         self.entry.focus_set()
 
         self.mic_btn = self._button(top, "Mic", self.toggle_record)
+        self.pause_btn = self._button(top, "Pause", self.toggle_pause)
+        self.pause_btn.configure(state="disabled")
         self.run_btn = self._button(top, "Start", self.toggle_run, accent=True)
         self._button(top, "Avatar", self.show_avatar)
         self._button(top, "x", root.destroy)
@@ -397,12 +408,14 @@ class DeskPilotBar:
                 elif kind == "done":
                     self._run_finished(payload)
                 elif kind == "voice_text":
+                    self.recording = False
                     self.entry.delete(0, "end")
                     self.entry.insert(0, payload)
                     self.set_status("Voice samajh aa gayi. Check karke Start dabao.")
                     self.mic_btn.configure(text="Mic", bg=BG_ENTRY, fg=FG)
                     self._set_avatar_state("idle")
                 elif kind == "voice_error":
+                    self.recording = False
                     self.set_status(payload, DANGER)
                     self.mic_btn.configure(text="Mic", bg=BG_ENTRY, fg=FG)
                     self._flash_avatar_error()
@@ -463,17 +476,27 @@ class DeskPilotBar:
         check_stop()
 
     # ------------------------------------------------------------ run/stop
+    def toggle_pause(self):
+        self.pause.toggle()
+        self.pause_btn.configure(text="Resume" if self.pause.active else "Pause")
+        self.set_status("Paused. Pending reply discard hoga." if self.pause.active else "Resuming...")
+
     def toggle_run(self) -> None:
         if self.worker and self.worker.is_alive():
             self.stop_event.set()
             self.set_status("Rok raha hu... current step khatm hote hi rukega.")
             self.run_btn.configure(state="disabled")
             return
+        if self.recording:
+            return
         task = self.entry.get().strip()
         if not task:
             self.set_status("Pehle task likho ya Mic se bolo.", DANGER)
             return
         self.stop_event = threading.Event()
+        self.pause = Pause()
+        self.pause_btn.configure(state="normal")
+        self.mic_btn.configure(state="disabled")
         self.run_btn.configure(text="Stop", bg=DANGER, fg="#ffffff")
         self.entry.configure(state="disabled")
         self.set_status(f"Chal raha hai: {task}")
@@ -483,23 +506,26 @@ class DeskPilotBar:
         self.worker.start()
 
     def _run_agent(self, task: str) -> None:
+        self.last_error = ""
         try:
             import agent  # local module; core may still be refactoring
             result = agent.run(task, on_step=self._on_step,
                                approve=self.approve,
-                               stop_event=self.stop_event)
+                               stop_event=self.stop_event, pause=getattr(self, 'pause', None))
             if self.stop_event.is_set():
                 self.ui_queue.put(("done", "Rok diya."))
                 return
             ok = result == 0
             self.ui_queue.put(("done", "Ho gaya." if ok else
-                               "Task pura nahi hua (status dekho / logs)."))
+                               self.last_error or "Task pura nahi hua."))
         except Exception as exc:  # noqa: BLE001 - show, never crash the bar
             self.ui_queue.put(("done", f"Error: {exc}"))
 
     def _on_step(self, step) -> None:
         if isinstance(step, dict):
             text = step.get("message") or step.get("description") or step.get("type", "")
+            if step.get("type") == "error":
+                self.last_error = text
             num = step.get("step")
             text = f"Step {num}: {text}" if num else text
         else:
@@ -508,6 +534,8 @@ class DeskPilotBar:
 
     def _run_finished(self, message: str) -> None:
         self.set_status(message)
+        self.pause_btn.configure(state="disabled", text="Pause")
+        self.mic_btn.configure(state="normal")
         self.run_btn.configure(text="Start", bg=ACCENT, fg="#10201c",
                                state="normal")
         self.entry.configure(state="normal")
@@ -522,6 +550,8 @@ class DeskPilotBar:
 
     # ------------------------------------------------------------ voice
     def toggle_record(self) -> None:
+        if self.worker and self.worker.is_alive():
+            return
         if self.recording:
             self._record_stop.set()  # second click = stop & transcribe
             self.mic_btn.configure(text="...")
@@ -542,7 +572,6 @@ class DeskPilotBar:
             import sounddevice as sd
             import speech_recognition as sr
         except ImportError:
-            self.recording = False
             self.ui_queue.put(("voice_error",
                                "Voice library nahi mili. Chalao: pip install "
                                "-r requirements.txt  (ya Win+H dictation use karo)"))
@@ -556,7 +585,6 @@ class DeskPilotBar:
             with sd.InputStream(samplerate=SAMPLE_RATE, channels=1,
                                 dtype="int16", callback=callback):
                 self._record_stop.wait(MAX_RECORD_SECONDS)
-            self.recording = False
             if not frames:
                 raise RuntimeError("kuch suna nahi")
             raw = np.concatenate(frames).tobytes()
@@ -564,7 +592,6 @@ class DeskPilotBar:
             text = sr.Recognizer().recognize_google(audio, language=os.getenv("VOICE_LANGUAGE", "en-IN"))
             self.ui_queue.put(("voice_text", text))
         except Exception as exc:  # noqa: BLE001
-            self.recording = False
             name = type(exc).__name__
             if name == "UnknownValueError":
                 msg = "Awaaz samajh nahi aayi. Thoda saaf/paas se bolkar dobara try karo."

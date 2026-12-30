@@ -297,7 +297,11 @@ def execute(action: dict, controls: list[dict] | None = None) -> None:
         if action.get("target") or ("x" in action and "y" in action):
             pyautogui.click(*click_point())
             time.sleep(0.3)
-        pyautogui.typewrite(action["text"], interval=0.02)
+        if os.name == 'nt' and not action["text"].isascii():
+            from unicode_input import type_unicode
+            type_unicode(action["text"], pyautogui.failSafeCheck)
+        else:
+            pyautogui.typewrite(action["text"], interval=0.02)
     elif kind == "key":
         pyautogui.hotkey(*action["keys"])
     elif kind == "scroll":
@@ -314,7 +318,7 @@ def _terminal_approve(action: dict, description: str) -> bool:
     return choice in ("y", "yes")
 
 
-def run(task: str, on_step=None, approve=None, stop_event=None) -> int:
+def run(task: str, on_step=None, approve=None, stop_event=None, pause=None) -> int:
     """Run one task. Returns 0 on success, 1 otherwise.
 
     on_step(event): called with dicts like
@@ -359,6 +363,11 @@ def run(task: str, on_step=None, approve=None, stop_event=None) -> int:
     log(f"Task: {task}")
     log("Emergency stop: mouse to a screen corner, or Ctrl+C here.")
     for step in range(1, MAX_STEPS + 1):
+        generation = 0
+        if pause:
+            while pause.active and not (stop_event and stop_event.is_set()):
+                time.sleep(0.05)
+            generation = pause.generation
         if stop_event is not None and stop_event.is_set():
             log("Stopped by user.")
             emit({"type": "error", "message": "stopped by user"})
@@ -373,15 +382,27 @@ def run(task: str, on_step=None, approve=None, stop_event=None) -> int:
             return 1
         controls = read_controls()
         try:
-            action = ask_model(task, history, screenshot_png(),
+            if pause and (pause.active or generation != pause.generation):
+                continue
+            png = screenshot_png()
+            if pause and (pause.active or generation != pause.generation):
+                continue
+            action = ask_model(task, history, png,
                                format_for_prompt(controls))
         except Exception as exc:  # noqa: BLE001 - report and stop cleanly
+            if isinstance(exc, (ModelError, ConnectionError, TimeoutError)):
+                msg = 'Provider failed. Check connection and desktop before starting a new task.'
+                log(msg)
+                emit({"type": "error", "message": msg})
+                return 1
             log(f"Step {step}: model error: {exc}")
             emit({"type": "error", "message": str(exc)})
             return 1
         if stop_event is not None and stop_event.is_set():
             emit({"type": "error", "message": "stopped by user"})
             return 1
+        if pause and (pause.active or generation != pause.generation):
+            continue
         description = describe(action)
         log(f"Step {step}: {description} - {action.get('reason', '')}")
         emit({"type": "step", "step": step, "action": action,
@@ -414,6 +435,8 @@ def run(task: str, on_step=None, approve=None, stop_event=None) -> int:
             if stop_event is not None and stop_event.is_set():
                 emit({"type": "error", "message": "stopped by user"})
                 return 1
+            if pause and (pause.active or generation != pause.generation):
+                continue
             execute(action, controls)
         except Exception as exc:  # noqa: BLE001 - failsafe lands here too
             log(f"Action failed (failsafe?): {exc}")

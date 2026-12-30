@@ -23,3 +23,7 @@ SetupMuse.bat --local succeeded on Windows Python 3.12.10. Pillow, desktop impor
 ## Phase 7 - Check Linux BLE readiness before pairing
 
 Ran --ble on Windows. WSL disk failure blocked controller detection. No pairing or quota request attempted. Owner review of Linux file and command access, phone authentication and explicit consent for the image test remain pending. Compare both counters after refresh. Offline suite ran 101 tests with one skip and no failures.
+
+## Phase 8 - Pause supervised runs and support Windows Unicode input
+
+Windows suite ran 105 tests with one Linux-only skip and no failures. Hidden Tk smoke passed Pause, Resume and synthetic Hindi transcript review. Simulated approval, cancellation, stale replies, disconnect after one click and Unicode event construction passed. Voice stays push-to-talk per turn and screen updates stay task-scoped. Memory remains off. Real microphone, target editor input and live Muse desktop actions remain unverified.

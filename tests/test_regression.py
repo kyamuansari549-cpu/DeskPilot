@@ -26,6 +26,50 @@ class Regression(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
 
+    def test_resume_discards_old_click(self):
+        pause = app.Pause()
+
+        def stale(*args):
+            pause.toggle()
+            pause.toggle()
+            agent.ask_model.side_effect = None
+            agent.ask_model.return_value = dict(action='done')
+            return dict(action='click', x=100, y=100)
+
+        agent.ask_model.side_effect = stale
+        self.assertEqual(agent.run('look', pause=pause), 0)
+        self.mouse.click.assert_not_called()
+        self.assertEqual(agent.ask_model.call_count, 2)
+
+    def test_disconnect_after_approved_click(self):
+        agent.ask_model.side_effect = [dict(action='click', x=50, y=50), ConnectionError()]
+        self.bar.approve = Mock(return_value=True)
+        with patch.object(agent, 'needs_approval', return_value=True):
+            self.bar._run_agent('open calculator')
+        self.bar.approve.assert_called_once()
+        self.mouse.click.assert_called_once()
+        self.assertIn('connection', list(self.bar.ui_queue.queue)[-1][1])
+
+    def test_stop_while_paused(self):
+        pause = app.Pause()
+        pause.toggle()
+        self.bar.stop_event.set()
+        self.assertEqual(agent.run('look', pause=pause, stop_event=self.bar.stop_event), 1)
+        agent.ask_model.assert_not_called()
+
+    def test_unicode_events(self):
+        from unicode_input import type_unicode
+        events = []
+
+        def send(count, batch, size):
+            events.extend((e.data.key.scan, e.data.key.flags) for e in batch)
+            return count
+
+        type_unicode('नम', Mock(), send)
+        self.assertEqual(events, [(ord(c), f) for c in 'नम' for f in (4, 6)])
+        with self.assertRaises(RuntimeError):
+            type_unicode('क', Mock(), Mock(return_value=0))
+
     def test_stop_during_inference(self):
         def reply(*args):
             self.bar.stop_event.set()

@@ -86,7 +86,7 @@ pip install -r requirements.txt
 copy .env.example .env
 ```
 
-Then edit `.env`. Two vision providers are supported; `PROVIDER`
+Then edit `.env`. Three vision providers are supported; `PROVIDER`
 picks which one runs:
 
 ```
@@ -98,6 +98,7 @@ CLOUDFLARE_API_TOKEN=your-token-here
 CLOUDFLARE_MODEL=@cf/meta/llama-3.2-11b-vision-instruct
 ```
 
+- `PROVIDER=muse` selects the experimental Linux CLI only.
 - `PROVIDER=gemini` or `cloudflare` — only that provider.
 - `PROVIDER=auto` — Gemini first; if it is overloaded (429/503,
   after 2 retries) the same step falls back to Cloudflare. If only
@@ -128,8 +129,21 @@ Approve? [y]es / [n]o:
 
 Anything other than `y` stops the task.
 
-Every run is logged to `logs/run-<timestamp>.log` with each step and
-the model's stated reason.
+Detailed run logs require `DESKPILOT_LOGS=1`.
+
+### Supervised desktop controls
+
+Pause suspends new steps. An in-flight request or action can finish.
+Resume takes a fresh screen for the next decision and discards pending
+proposals from before the pause. Stop ends the run even while paused.
+After a provider failure, inspect what already happened and start a new
+task describing only the remaining work. No automatic action replay.
+
+Use Mic for each voice turn. Review the transcript before Start. Recording
+and agent execution are mutually exclusive. There is no background listening,
+continuous screen feed or cross-task memory. Windows uses Unicode keyboard
+events for Hindi and mixed text. Test in an empty editor first since some
+apps ignore these events.
 
 Start with harmless tasks in safe apps (Notepad, Calculator) until you
 trust how it behaves on your machine.
@@ -153,7 +167,7 @@ These are enforced in code, not just promised:
 4. **Step limit.** A task stops after 20 actions, finished or not.
 5. **Emergency stop.** Slam the mouse into a screen corner
    (pyautogui failsafe) or press Ctrl+C in the terminal.
-6. **Full log.** Every step is written to `logs/` so a wrong click
+6. **Optional log.** When enabled, step details are written to `logs/` so a wrong click
    can be traced to the exact decision that caused it.
 
 Note the blocklist matches window titles and task text — it is a
