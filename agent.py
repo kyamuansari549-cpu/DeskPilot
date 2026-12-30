@@ -279,7 +279,8 @@ def execute(action: dict, controls: list[dict] | None = None) -> None:
         raise RuntimeError(f"target {target!r} not found on screen")
 
     if kind == "click":
-        pyautogui.click(*click_point())
+        pyautogui.click(*click_point(), button=action.get("button", "left"),
+                         clicks=2 if action.get("double") else 1)
     elif kind == "type":
         if action.get("target") or ("x" in action and "y" in action):
             pyautogui.click(*click_point())
@@ -364,6 +365,9 @@ def run(task: str, on_step=None, approve=None, stop_event=None) -> int:
             log(f"Step {step}: model error: {exc}")
             emit({"type": "error", "message": str(exc)})
             return 1
+        if stop_event is not None and stop_event.is_set():
+            emit({"type": "error", "message": "stopped by user"})
+            return 1
         description = describe(action)
         log(f"Step {step}: {description} - {action.get('reason', '')}")
         emit({"type": "step", "step": step, "action": action,
@@ -393,13 +397,19 @@ def run(task: str, on_step=None, approve=None, stop_event=None) -> int:
             emit({"type": "error", "message": msg})
             return 1
         try:
+            if stop_event is not None and stop_event.is_set():
+                emit({"type": "error", "message": "stopped by user"})
+                return 1
             execute(action, controls)
         except Exception as exc:  # noqa: BLE001 - failsafe lands here too
             log(f"Action failed (failsafe?): {exc}")
             emit({"type": "error", "message": str(exc)})
             return 1
         history.append(description)
-        time.sleep(1.0)  # let the UI settle before the next screenshot
+        if stop_event is None:
+            time.sleep(1.0)
+        else:
+            stop_event.wait(1.0)
     log(f"Stopped: {MAX_STEPS} step limit reached.")
     emit({"type": "error", "message": "step limit reached"})
     return 1

@@ -850,12 +850,19 @@ class DeskDispatcher:
             return {"ready": True, "platform": "windows",
                     "screen_width": w, "screen_height": h, "muse_connected": True}
         if command == "desk.screen":
-            return self._screen(params)
+            self._check_window()
+            payload = self._screen(params)
+            self._check_window()
+            return payload
         action = self._to_action(command, params)
         self._gate(action)
+        self._check_window()
         self._execute(action)
         if params.get("enter") and command == "desk.type":
-            self._execute({"action": "key", "keys": ["enter"]})
+            enter = {"action": "key", "keys": ["enter"]}
+            self._gate(enter)
+            self._check_window()
+            self._execute(enter)
         time.sleep(0.6)  # let the UI settle before Muse looks again
         return {"done": True, "foreground": self._title()}
 
@@ -889,8 +896,8 @@ class DeskDispatcher:
                     "x": params.get("x", 500), "y": params.get("y", 500)}
         raise MuseLinkError(f"unknown command: {command}")
 
-    def _gate(self, action: dict) -> None:
-        from safety import is_blocked, needs_approval, payment_stop, validate_action
+    def _check_window(self):
+        from safety import is_blocked, payment_stop
 
         title = self._title()
         stopped = payment_stop(title)
@@ -898,6 +905,10 @@ class DeskDispatcher:
             raise MuseLinkError(
                 f"refused: sensitive window in front ({title!r}); "
                 "DeskPilot does not act on banking/payment/password apps")
+
+    def _gate(self, action: dict) -> None:
+        from safety import needs_approval, validate_action
+        self._check_window()
         clean = validate_action(action)  # raises ValueError if malformed
         action.clear()
         action.update(clean)

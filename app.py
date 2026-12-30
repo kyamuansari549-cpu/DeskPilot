@@ -396,7 +396,7 @@ class DeskPilotBar:
         self.root.after(100, self._poll_queue)
 
     # ------------------------------------------------------------ approval
-    def approve(self, action) -> bool:
+    def approve(self, action, description=None) -> bool:
         """Called from the agent thread for dangerous actions only."""
         self.ui_queue.put(("approve", action))
         return bool(self._approval_result.get())  # blocks agent thread
@@ -415,9 +415,9 @@ class DeskPilotBar:
         popup.overrideredirect(True)
         popup.attributes("-topmost", True)
         popup.configure(bg=BG)
-        w, h = 420, 130
+        w, h = 460, 200
         x = (popup.winfo_screenwidth() - w) // 2
-        popup.geometry(f"{w}x{h}+{x}+110")
+        popup.geometry(f"+{x}+110")
         tk.Label(popup, text="Khatarnak action - ijazat dein?",
                  bg=BG, fg=DANGER, font=("Segoe UI", 11, "bold")).pack(pady=(12, 4))
         tk.Label(popup, text=describe_action(action), bg=BG, fg=FG,
@@ -439,6 +439,13 @@ class DeskPilotBar:
                   relief="flat", bg=DANGER, fg="#ffffff", font=FONT,
                   padx=14, pady=4, cursor="hand2").pack(side="left", padx=6)
         popup.protocol("WM_DELETE_WINDOW", lambda: answer(False))
+
+        def check_stop():
+            if self.stop_event.is_set():
+                answer(False)
+            else:
+                popup.after(100, check_stop)
+        check_stop()
 
     # ------------------------------------------------------------ run/stop
     def toggle_run(self) -> None:
@@ -466,18 +473,15 @@ class DeskPilotBar:
             result = agent.run(task, on_step=self._on_step,
                                approve=self.approve,
                                stop_event=self.stop_event)
-            ok = result in (0, True, None)
+            ok = result == 0
             self.ui_queue.put(("done", "Ho gaya." if ok else
                                "Task pura nahi hua (status dekho / logs)."))
-        except TypeError:
-            self.ui_queue.put(("done", "agent.py ka naya interface abhi taiyaar "
-                                       "nahi hai - core update ke baad chalega."))
         except Exception as exc:  # noqa: BLE001 - show, never crash the bar
             self.ui_queue.put(("done", f"Error: {exc}"))
 
     def _on_step(self, step) -> None:
         if isinstance(step, dict):
-            text = step.get("message") or describe_action(step)
+            text = step.get("message") or step.get("description") or step.get("type", "")
             num = step.get("step")
             text = f"Step {num}: {text}" if num else text
         else:
