@@ -69,3 +69,15 @@ allowance was charged. Do not repeat the probe automatically.
 The Windows regression suite ran 106 tests with one Linux-only skip.
 Supervised live desktop operation remains unverified. Review visible
 content and get consent before sending screenshots or performing actions.
+
+## Phase 10 - Supervised live Notepad typing
+
+The first Muse proposal was correct but Notepad dropped and repeated Hindi
+characters. A local replay with 80 ms pacing passed. A second live request
+then passed exact UI Automation readback of "Hello DeskPilot! नमस्ते दुनिया!".
+The harness opened Notepad locally, sent only the blank editor image and
+restricted execution to the expected text with per-character focus checks.
+No general desktop navigation, mouse targeting, voice or billing verification.
+Windows regression suite ran 108 tests with one Linux-only skip and no failures.
+The owner reported weekly usage unchanged at 17% after the earlier image
+probes, with additional usage shown as 0% (5B left). Actual charges unknown.

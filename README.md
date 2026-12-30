@@ -291,3 +291,15 @@ real Bluetooth test happens there.
 - **M3 — Polish:** a small UI with task history, better grounding
   (zoomed crops before clicking), and a public GitHub release with a
   demo recording.
+
+### Live Notepad check (Windows)
+
+Run `.venv\Scripts\python.exe check_notepad.py --live` with a paired Muse.
+This uses quota. Leave Notepad focused and do not touch the keyboard or
+mouse during the check. The harness launches an empty temporary text file,
+sends only the blank editor image to Muse, accepts only the expected mixed
+English/Hindi typing proposal and verifies the result using UI Automation.
+It leaves the test tab open and unsaved. Close it without saving after review.
+The check requires a Pillow build with ImageGrab window support and a
+compatible Windows Notepad editor. During Unicode typing, Stop or Pause
+can leave partial text and ends the task to avoid duplicate input.

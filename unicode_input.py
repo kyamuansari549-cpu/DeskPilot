@@ -1,5 +1,6 @@
 """Windows Unicode keyboard input without touching clipboard contents."""
 import ctypes as c
+import time
 
 
 class Keyboard(c.Structure):
@@ -19,7 +20,10 @@ class Input(c.Structure):
 def type_unicode(text, failsafe, send=None):
     if send is None:
         send = c.windll.user32.SendInput
-    for char in text:
+    for index, char in enumerate(text):
+        # Notepad can drop or duplicate combining characters in rapid bursts.
+        if index:
+            time.sleep(0.08)
         failsafe()
         raw = char.encode('utf-16-le')
         events = []

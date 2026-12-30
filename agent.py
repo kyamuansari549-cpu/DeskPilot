@@ -275,7 +275,7 @@ def describe(action: dict) -> str:
     return kind
 
 
-def execute(action: dict, controls: list[dict] | None = None) -> None:
+def execute(action: dict, controls: list[dict] | None = None, *, input_guard=None) -> None:
     width, height = pyautogui.size()
     kind = action["action"]
 
@@ -299,7 +299,7 @@ def execute(action: dict, controls: list[dict] | None = None) -> None:
             time.sleep(0.3)
         if os.name == 'nt' and not action["text"].isascii():
             from unicode_input import type_unicode
-            type_unicode(action["text"], pyautogui.failSafeCheck)
+            type_unicode(action["text"], input_guard or pyautogui.failSafeCheck)
         else:
             pyautogui.typewrite(action["text"], interval=0.02)
     elif kind == "key":
@@ -437,7 +437,15 @@ def run(task: str, on_step=None, approve=None, stop_event=None, pause=None) -> i
                 return 1
             if pause and (pause.active or generation != pause.generation):
                 continue
-            execute(action, controls)
+            if os.name == "nt" and action["action"] == "type" and not action["text"].isascii():
+                def guard_input():
+                    pyautogui.failSafeCheck()
+                    if (stop_event is not None and stop_event.is_set()) or (
+                            pause and (pause.active or generation != pause.generation)):
+                        raise RuntimeError("Typing interrupted. Check partial text before restarting.")
+                execute(action, controls, input_guard=guard_input)
+            else:
+                execute(action, controls)
         except Exception as exc:  # noqa: BLE001 - failsafe lands here too
             log(f"Action failed (failsafe?): {exc}")
             emit({"type": "error", "message": str(exc)})
