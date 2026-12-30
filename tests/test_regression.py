@@ -58,3 +58,28 @@ class Regression(unittest.TestCase):
     def test_right_double_click(self):
         agent.execute(dict(action='click', x=100, y=100, button='right', double=True))
         self.mouse.click.assert_called_once_with(100, 100, button='right', clicks=2)
+
+
+class MuseProvider(unittest.TestCase):
+    def test_muse_only(self):
+        with patch.dict('os.environ', PROVIDER='muse'), patch('muse_provider.request') as call:
+            self.assertEqual(agent.provider_order(), ['muse'])
+            call.return_value = '{"action":"done"}'
+            self.assertEqual(agent.ask_model('look', [], b'png')['action'], 'done')
+            call.side_effect = TimeoutError()
+            with self.assertRaises(agent.ModelError):
+                agent.ask_model('look', [], b'png')
+
+    @unittest.skipIf(__import__('os').name == 'nt', 'Linux helper')
+    def test_cli_cleanup(self):
+        import muse_provider
+        paths = []
+
+        def fake(command, **kwargs):
+            image = Path(command[command.index('--image') + 1])
+            paths.append(image)
+            self.assertEqual(image.read_bytes(), b'png')
+            return Mock(returncode=0, stdout=b'{"action":"done"}')
+        with patch('muse_provider.subprocess.run', side_effect=fake), patch('muse_provider.os.name', 'posix'):
+            muse_provider.request('look', b'png')
+        self.assertFalse(paths[0].exists())

@@ -190,7 +190,16 @@ def ask_cloudflare(task: str, history: list[str], png: bytes,
     return parse_action(text)
 
 
-PROVIDERS = {"gemini": ask_gemini, "cloudflare": ask_cloudflare}
+def ask_muse(task, history, png, controls_text=""):
+    import muse_provider
+    try:
+        reply = muse_provider.request(_prompt(task, history, controls_text), png)
+    except Exception as exc:
+        raise ModelError("Muse unavailable. Check musegadget pairing in Linux/WSL.") from exc
+    return parse_action(reply)
+
+
+PROVIDERS = {"gemini": ask_gemini, "cloudflare": ask_cloudflare, "muse": ask_muse}
 
 
 def provider_order() -> list[str]:
