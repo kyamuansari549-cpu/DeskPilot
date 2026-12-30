@@ -1,6 +1,7 @@
 # DeskPilot
 
 ### Windows quick check
+Double-click **SetupMuse.bat** first. It installs dependencies in .venv and creates .env only when missing. WSL and SDK setup remain separate. Steps 1 and 2 below are the manual alternative.
 
 1. Install Python 3.11 and run `python -m pip install -r requirements.txt` from this folder.
 2. If missing, copy .env.example to .env. Set `PROVIDER=muse`. Keep existing credentials private.

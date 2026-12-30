@@ -32,15 +32,17 @@ def main():
     checks = [
         ('Python 3.10+', sys.version_info >= (3, 10)),
         ('Pillow', ['-c', 'from PIL import Image']),
-        ('Desktop imports', ['-c', 'import tkinter,mss.tools,pyautogui,uiautomation'] if windows else True),
+        *((f"Import {module}", ["-c", f"import {module}"])
+          for module in ("tkinter", "mss.tools", "pyautogui", "uiautomation") if windows),
         ('Muse provider selected in .env', ['-c', 'import agent; agent.load_env(); assert agent.provider_order()==["muse"]']),
+        *([("WSL default distro", ["wsl.exe", "--exec", "/bin/true"])] if windows else []),
         ('Linux Python 3.9+', prefix + ['python3','-c','import sys; assert sys.version_info >= (3,9)']),
         ('Gadget SDK CLI', prefix + ['musegadget','send-user-msg','--help']),
     ]
-    ready = True
+    ready = linux_ready = True
     for name, command in checks:
-        if name == 'Desktop imports' and not windows:
-            print('SKIP Windows desktop imports')
+        if name in ("Linux Python 3.9+", "Gadget SDK CLI") and not linux_ready:
+            print("SKIP", name, "- fix the previous Linux check first")
             continue
         if isinstance(command, bool):
             passed = command
@@ -52,6 +54,19 @@ def main():
             except (OSError, subprocess.TimeoutExpired):
                 passed = False
         print('PASS' if passed else 'FAIL', name, flush=True)
+        if not passed:
+            if name == "WSL default distro":
+                print("Run wsl --list --verbose in PowerShell. Check the default distribution.")
+                linux_ready = False
+            elif name == "Linux Python 3.9+":
+                print("Check python3 --version inside Linux.")
+                linux_ready = False
+            elif name == "Gadget SDK CLI":
+                print("Check musegadget send-user-msg --help inside Linux. See SDK setup in README.")
+            elif name.startswith("Muse provider"):
+                print("Set PROVIDER=muse in .env and check any system PROVIDER override.")
+            elif name == "Import tkinter":
+                print("Enable Tcl/Tk in the Windows Python installer.")
         ready &= passed
     if not ready:
         print('Resolve failed checks using README.md. No request sent.')

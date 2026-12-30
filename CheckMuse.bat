@@ -1,5 +1,7 @@
 @echo off
-cd /d "%~dp0"
+setlocal
+cd /d "%~dp0" || exit /b 1
+if exist ".venv\Scripts\python.exe" set "PATH=%CD%\.venv\Scripts;%PATH%"
 python check_muse.py
 if errorlevel 1 goto finish
 echo Record your bonus balance first. One generated image will be sent to Muse.

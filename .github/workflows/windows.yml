@@ -7,11 +7,13 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - run: python -m pip install -r requirements.txt
-      - run: python -m unittest discover -s tests
+      - run: .\SetupMuse.bat --local
+      - run: .\.venv\Scripts\python.exe -c "import agent, tkinter, mss.tools, pyautogui, uiautomation; agent.load_env(); assert agent.provider_order()==['muse']"
+      - run: Remove-Item .env
+      - run: .\.venv\Scripts\python.exe -m unittest discover -s tests
