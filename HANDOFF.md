@@ -1,0 +1,17 @@
+# DeskPilot continuity notes
+
+Goal: personal Windows desktop assistant with supervised screen, mouse and voice control. Prefer the owner's existing Meta Muse quota. The reported 5B bonus balance and eligibility for SDK use remain unverified. Never silently switch providers in Muse mode.
+
+## Verified through 8fd3572
+
+Original archive tagged v4-original. Phases 1–5 addressed Stop and approval handling, false success, clicks, sensitive screen checks, experimental Muse provider, voice settings, private logging defaults, image size and diagnostics. The Windows CI runner passed local setup, provider selection and offline tests. Live desktop and account behavior remain unverified.
+
+The owner's phase 5 ZIP check passed Python and Pillow but failed desktop imports, Muse selection, Linux Python and Gadget CLI. No live request was sent. The later SetupMuse.bat is in main. Preserve local edits and .env when moving from a ZIP to Git. Never print or commit credentials or pairing records.
+
+## Next phases
+
+6. On Windows inspect the local checkout and README. Run SetupMuse.bat --local and .venv\\Scripts\\python.exe check_muse.py. Confirm PROVIDER=muse, Windows imports, wsl --list --verbose, default Linux Python and musegadget CLI. Diagnose each failure separately. Run .venv\\Scripts\\python.exe -m unittest discover -s tests.
+7. Verify BLE visibility in Linux before attempting initial official SDK pairing. WSL may lack Bluetooth access. Review SDK command and file access with the owner. The owner handles phone authentication. The separate experimental blepair.py and muselink.py receiver is not the CLI provider. Use CheckMuse.bat for one synthetic image with the owner's agreement. Compare regular and bonus counters before and after reporting updates. A reply alone cannot verify billing.
+8. Test supervised harmless tasks, cancellation, approval and connection loss. Improve status and recovery without replaying actions. Then evaluate opt-in conversational voice, Hindi typing and screen updates with explicit pause controls. Keep memory opt-in.
+
+Keep phase commits separate, run regression tests and record actual results and unresolved issues here. Report progress in Hinglish.
