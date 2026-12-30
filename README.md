@@ -1,7 +1,20 @@
 # DeskPilot
+
+### Windows quick check
+
+1. Install Python 3.11 and run `python -m pip install -r requirements.txt` from this folder.
+2. If missing, copy .env.example to .env. Set `PROVIDER=muse`. Keep existing credentials private.
+3. Double-click **CheckMuse.bat**. For CLI failures verify the default WSL distro, Python 3.9+
+   and the SDK installation below. For pairing issues run `sudo musegadget doctor` inside Linux.
+4. After offline checks pass, record your exact bonus balance and regular allowance.
+   Pause other Muse tasks. Choose Y to send one generated color image. No desktop is captured.
+   Compare the same counters after they refresh. A successful reply checks the image path
+   and JSON response only. Rounding, delayed reporting and regular allowance can hide bonus use.
+   A failed test can still consume quota. Share only PASS/FAIL lines for troubleshooting.
+
 ## Changes since the v4 archive
 
-The original commit is tagged `v4-original`. The three commits after it cover safety,
+The original commit is tagged `v4-original`. The first three commits after it cover safety,
 Muse provider selection, and voice and privacy settings.
 
 * Stop discards a pending model response. An in-flight network request or an action
@@ -18,7 +31,7 @@ Muse provider selection, and voice and privacy settings.
 For personal use under [Meta's SDK terms](https://gadgets.muse.ai/sdk-terms).
 In your default WSL Linux distribution install Python 3 and follow the
 [Linux SDK pairing instructions](https://github.com/meta/muse-gadget-sdk/tree/main/linux).
-From Windows verify `wsl.exe --exec musegadget send-user-msg --wait 60 "Reply OK"`.
+Initial pairing needs Bluetooth LE visible to Linux. Windows Bluetooth availability alone does not establish WSL support. The SDK can give Muse command and file access on the Linux host. Review its permissions before pairing.
 The CLI must be on the noninteractive WSL PATH. Set `PROVIDER=muse` in the Windows
 project's .env and restart DeskPilot. Try a harmless task on an empty desktop first.
 Each step uses a fresh side chat and sends the task, step history, visible controls and
