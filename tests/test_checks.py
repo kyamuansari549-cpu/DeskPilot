@@ -10,3 +10,8 @@ class Checks(unittest.TestCase):
             self.assertIn('ext4.vhdx', hint)
             self.assertNotIn('private', hint)
         self.assertIn('verbose', check_muse.wsl_hint(b''))
+
+    def test_ble_requires_power_and_peripheral(self):
+        self.assertTrue(check_muse.ble_ready(' Powered: yes\n Roles: peripheral'))
+        self.assertFalse(check_muse.ble_ready('Powered: no\nRoles: peripheral'))
+        self.assertFalse(check_muse.ble_ready('Powered: yes\nRoles: central'))

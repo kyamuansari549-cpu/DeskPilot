@@ -19,3 +19,7 @@ Keep phase commits separate, run regression tests and record actual results and 
 ## Phase 6 - Diagnose missing WSL disks during offline setup
 
 SetupMuse.bat --local succeeded on Windows Python 3.12.10. Pillow, desktop imports and Muse selection passed. Ubuntu is the default WSL2 distro but MountDisk/ERROR_PATH_NOT_FOUND prevents startup. Linux Python and CLI checks remain blocked. Recover the registered disk before retrying. Offline suite ran 100 tests with one Linux-only skip and no failures.
+
+## Phase 7 - Check Linux BLE readiness before pairing
+
+Ran --ble on Windows. WSL disk failure blocked controller detection. No pairing or quota request attempted. Owner review of Linux file and command access, phone authentication and explicit consent for the image test remain pending. Compare both counters after refresh. Offline suite ran 101 tests with one skip and no failures.

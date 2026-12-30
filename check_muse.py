@@ -29,9 +29,15 @@ def wsl_hint(output):
     return 'Run wsl --list --verbose in PowerShell. Check the default distribution.'
 
 
+def ble_ready(output):
+    lines = {line.strip().lower() for line in output.splitlines()}
+    return 'powered: yes' in lines and 'roles: peripheral' in lines
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', action='store_true')
+    parser.add_argument('--ble', action='store_true', help='Check Linux BLE before first pairing')
     args = parser.parse_args()
     windows = os.name == 'nt'
     prefix = ['wsl.exe', '--exec'] if windows else []
@@ -45,9 +51,11 @@ def main():
         ('Linux Python 3.9+', prefix + ['python3','-c','import sys; raise SystemExit(sys.version_info < (3,9))']),
         ('Gadget SDK CLI', prefix + ['musegadget','send-user-msg','--help']),
     ]
+    if args.ble:
+        checks.insert(-2, ('Linux BLE', prefix + ['bluetoothctl', 'show']))
     ready = linux_ready = True
     for name, command in checks:
-        if name in ("Linux Python 3.9+", "Gadget SDK CLI") and not linux_ready:
+        if name in ("Linux BLE", "Linux Python 3.9+", "Gadget SDK CLI") and not linux_ready:
             print("SKIP", name, "- fix the previous Linux check first")
             continue
         if isinstance(command, bool):
@@ -59,6 +67,8 @@ def main():
             try:
                 result = subprocess.run(command, capture_output=True, timeout=20)
                 passed = result.returncode == 0
+                if name == 'Linux BLE':
+                    passed &= ble_ready(result.stdout.decode('utf-8', errors='replace'))
                 diagnostic = result.stdout + result.stderr
             except (OSError, subprocess.TimeoutExpired):
                 passed = False
@@ -67,6 +77,8 @@ def main():
             if name == "WSL default distro":
                 print(wsl_hint(diagnostic))
                 linux_ready = False
+            elif name == 'Linux BLE':
+                print('Check BlueZ and bluetoothctl show in Linux for power and peripheral role.')
             elif name == "Linux Python 3.9+":
                 print("Check python3 --version inside Linux.")
                 linux_ready = False

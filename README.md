@@ -5,7 +5,11 @@ Double-click **SetupMuse.bat** first. It installs dependencies in .venv and crea
 
 1. Install Python 3.11 and run `python -m pip install -r requirements.txt` from this folder.
 2. If missing, copy .env.example to .env. Set `PROVIDER=muse`. Keep existing credentials private.
-3. Double-click **CheckMuse.bat**. For CLI failures verify the default WSL distro, Python 3.9+
+3. Before first pairing run `.venv\Scripts\python.exe check_muse.py --ble`.
+   This reads the default Linux controller's BlueZ power and peripheral role.
+   Missing tools or unreported roles leave BLE unverified. A pass cannot prove pairing.
+   Review Linux command and file access before authorizing the SDK on your phone.
+   Once paired, double-click **CheckMuse.bat**. For CLI failures verify the default WSL distro, Python 3.9+
    and the SDK installation below. For pairing issues run `sudo musegadget doctor` inside Linux.
 4. After offline checks pass, record your exact bonus balance and regular allowance.
    Pause other Muse tasks. Choose Y to send one generated color image. No desktop is captured.
