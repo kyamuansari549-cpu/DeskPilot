@@ -1,0 +1,217 @@
+# DeskPilot
+
+A small computer-use agent: you give it a task in plain language, it
+looks at your screen, and a vision model decides one action at a time
+(click, type, key press, scroll) until the task is done. Think of it
+as a minimal, open, do-it-yourself take on tools like OpenAI's Skydive
+or DeepSeek Harness — built to learn how they work, not to replace
+them.
+
+## How it works
+
+```
+task -> screenshot -> vision model (Gemini / Cloudflare) -> one JSON action
+     -> safety check -> mouse/keyboard (approval only if dangerous)
+     -> new screenshot -> next action ... (max 20 steps)
+```
+
+- `agent.py` — the loop: screenshot (`mss`), model call (Gemini or
+  Cloudflare Workers AI REST API via `httpx`, with retry + fallback),
+  execution (`pyautogui`), logging. Importable for a UI:
+  `run(task, on_step=cb, approve=cb, stop_event=event)`.
+- `safety.py` — everything the model proposes is checked here before
+  it can touch the mouse or keyboard (see Safety below).
+- `tests/test_deskpilot.py` — tests for the safety layer.
+
+The model works in a 0-1000 coordinate space on both axes, so it never
+needs to know your screen resolution; coordinates are scaled to real
+pixels at execution time.
+
+## Setup
+
+Requires Python 3.10+ on Windows (developed for Windows 11; the
+safety layer and tests run anywhere).
+
+```powershell
+cd deskpilot
+pip install -r requirements.txt
+copy .env.example .env
+```
+
+Then edit `.env`. Two vision providers are supported; `PROVIDER`
+picks which one runs:
+
+```
+PROVIDER=auto
+GEMINI_API_KEY=your-key-here
+GEMINI_MODEL=gemini-3.5-flash-lite
+CLOUDFLARE_ACCOUNT_ID=your-account-id-here
+CLOUDFLARE_API_TOKEN=your-token-here
+CLOUDFLARE_MODEL=@cf/meta/llama-3.2-11b-vision-instruct
+```
+
+- `PROVIDER=gemini` or `cloudflare` — only that provider.
+- `PROVIDER=auto` — Gemini first; if it is overloaded (429/503,
+  after 2 retries) the same step falls back to Cloudflare. If only
+  Cloudflare keys are filled, Cloudflare goes first.
+
+Free Gemini key: Google AI Studio (https://aistudio.google.com/apikey).
+Cloudflare token: dashboard → API Tokens, needs the "Workers AI"
+permission. First use of the Llama vision model requires accepting
+Meta's license once (a 403 "model agreement" error until accepted).
+Keys stay in your local `.env` — never share, commit, or paste them
+into a chat.
+
+## Run
+
+```powershell
+python agent.py "Open Notepad and type hello world"
+```
+
+Normal steps run on their own — no approval prompts. DeskPilot only
+stops and asks when a step looks dangerous (delete, shutdown,
+uninstall), touches money (payment, checkout, UPI) or credentials
+(password, OTP):
+
+```
+⚠ Approval needed: click at (812, 940) - click the Delete button
+Approve? [y]es / [n]o:
+```
+
+Anything other than `y` stops the task.
+
+Every run is logged to `logs/run-<timestamp>.log` with each step and
+the model's stated reason.
+
+Start with harmless tasks in safe apps (Notepad, Calculator) until you
+trust how it behaves on your machine.
+
+## Safety rules
+
+These are enforced in code, not just promised:
+
+1. **Approval for dangerous actions.** Normal clicks/typing run
+   freely; delete/shutdown/payment/password-type actions ask first
+   (`needs_approval` in `safety.py`).
+2. **Blocklist.** Tasks and actions touching banking, payments,
+   password managers, WhatsApp/Telegram/Signal, Windows Settings, Task
+   Manager, terminals, and credential prompts are refused
+   (`BLOCKED_APPS` in `safety.py`).
+3. **Validated actions only.** The model may propose exactly six
+   action types — `click`, `type`, `key`, `scroll`, `done`, `fail` —
+   with coordinates clamped to 0-1000, text length limits, and an
+   allowlist of keys. Anything malformed is rejected, never executed,
+   and unknown fields are dropped.
+4. **Step limit.** A task stops after 20 actions, finished or not.
+5. **Emergency stop.** Slam the mouse into a screen corner
+   (pyautogui failsafe) or press Ctrl+C in the terminal.
+6. **Full log.** Every step is written to `logs/` so a wrong click
+   can be traced to the exact decision that caused it.
+
+Note the blocklist matches window titles and task text — it is a
+seatbelt, not a vault. Keep banking and password apps closed while
+DeskPilot runs, and watch the first runs until you trust it.
+
+## Honest limits
+
+- **Accuracy.** A general vision model is not a trained computer-use
+  model. It will sometimes click the wrong thing, misread small text,
+  or loop. Dangerous-action approval and the emergency stop exist
+  because of this.
+- **Speed.** Each step is a screenshot plus an API round trip, so
+  expect a few seconds per action. Long tasks take minutes.
+- **Cost/quota.** Every step sends a full screenshot to the model.
+  Gemini's free tier and Cloudflare's daily free Neurons are fine for
+  experiments, not all-day automation. `PROVIDER=auto` spreads the
+  load across both.
+- **One screen, foreground only.** It controls the mouse and keyboard
+  you are using. You cannot use the PC for something else mid-task,
+  and it cannot work while the screen is locked.
+- **No memory between tasks.** Each run starts from the task text and
+  the current screen only.
+
+## Tests
+
+```powershell
+python -m pytest tests/
+# or, without pytest:
+python -m unittest discover tests
+```
+
+The tests cover action validation (ranges, types, length limits,
+key allowlist), JSON extraction from messy model output, coordinate
+scaling, and the blocklist. They need no API key and never touch the
+mouse.
+
+## Muse gadget link (v3, experimental)
+
+`muselink.py` registers this laptop with your own Muse as a gadget —
+the same protocol MuseDive uses for a phone (learned from
+[MuseDive for Android](https://github.com/notef-neighbor/musedive-android),
+Apache-2.0, which ports Meta's Apache-2.0 Muse Gadget SDK) — so Muse
+itself can call `desk.screen`, `desk.click`, `desk.type`, `desk.key`
+and `desk.scroll` here, behind the same local safety gates (payment /
+banking / password windows refused; destructive actions need your
+approval on the laptop).
+
+How the link works: pairing record → `GET api.muse.ai/fetch_vms` →
+`wss://hatch.metaaivm.com/v1/noise` → Noise_XX_25519_AESGCM_SHA256
+handshake → `link.register` with `commands_v2` → `link.invoke` /
+`link.result` over a protobuf-framed control stream.
+
+**Honest status: untested live.** The protocol code is unit-tested
+offline (handshake against a local responder, full session against a
+fake server), but it has never talked to Meta's servers. The missing
+piece is pairing: an SDK token (`mgst_…` from
+gadgets.muse.ai/settings/sdk-tokens) only authorises a Bluetooth
+pairing ceremony with the Muse app, which mints the device
+access/refresh tokens. DeskPilot cannot run that ceremony on Windows
+yet, so today it imports a `muse-pairing.json` made by an existing
+tool (`MUSE_PAIRING_FILE` in `.env`), or the same values pasted into
+`.env`. Never paste tokens into chat or commit `.env`.
+
+Run it (after pairing values are in `.env`):
+
+```powershell
+python muselink.py
+```
+
+Roadmap for this part: (1) verify the live link with a real pairing
+record and fix whatever Meta's servers object to; (2) Windows BLE
+peripheral pairing (WinRT) so no external tool is needed; (3) screen
+JPEG upload to the VM (`/fs/upload`) like MuseDive, instead of inline
+base64; (4) voice turns over the same session.
+
+### Pairing on Windows (v4, experimental)
+
+`blepair.py` makes the laptop itself the Bluetooth gadget, so no
+external pairing tool is needed. It advertises the Muse Gadget SDK
+setup service as `MG-deskpilot`; the protocol state machine lives in
+`pairing.py`. Steps:
+
+1. `pip install -r requirements.txt` (installs the `winrt` Bluetooth
+   packages on Windows).
+2. Get an SDK token from gadgets.muse.ai/settings/sdk-tokens and put
+   it in `.env` as `MUSE_SDK_TOKEN=mgst_…` (file only, never chat).
+3. Turn laptop Bluetooth on, keep the phone nearby.
+4. Run `python blepair.py`.
+5. On the phone, Muse app → Settings → Devices → turn on
+   **Developer mode**, then **Add Device (+)** and pick
+   `MG-deskpilot`. Finish within 10 minutes.
+6. On success it saves `muse-pairing.json` and exits; then run
+   `python muselink.py`.
+
+Honest status: written against the WinRT API documentation and
+MuseDive's open code, unit-tested offline for the non-Bluetooth
+parts, but **not yet tried on a real Windows laptop** — the first
+real Bluetooth test happens there.
+
+## Milestones
+
+- **M1 — Loop proof:** screenshot -> model -> one approved click.
+  Done in the first prototype.
+- **M2 — Full loop:** approval per action, blocklist, step limit,
+  emergency stop, run logs. This is where the project is now.
+- **M3 — Polish:** a small UI with task history, better grounding
+  (zoomed crops before clicking), and a public GitHub release with a
+  demo recording.

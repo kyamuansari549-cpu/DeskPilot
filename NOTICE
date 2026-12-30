@@ -1,0 +1,24 @@
+DeskPilot
+=========
+
+DeskPilot v3 borrows design ideas (not code) from MuseDive for
+Android by notef-neighbor, licensed under the Apache License 2.0:
+https://github.com/notef-neighbor/musedive-android
+
+Ideas adapted, rewritten for Windows in our own words:
+- Reading the on-screen control tree (names, types, positions)
+  alongside the screenshot so clicks land on real controls.
+  MuseDive uses Android's accessibility service; DeskPilot uses
+  Windows UI Automation (screentree.py).
+- Never reading password-field text; it is shown to the model only
+  as "[password field]".
+- Payment-stop: stopping automatically when a payment/banking app
+  comes to the front. MuseDive stops for PayPay; DeskPilot checks
+  the foreground window title for Indian banking/UPI apps and
+  password managers (safety.payment_stop).
+- BLE pairing ceremony (pairing.py, v4): the protocol shape - GATT
+  service/characteristic UUIDs, chunk framing, P-256 hello, encrypted
+  records, provision_v2 - was learned from MuseDive's PairingResponder
+  and MusePairingSession (themselves adapted from Meta's Apache-2.0
+  Muse Gadget SDK) and rewritten in Python. Test vectors are the SDK's
+  published link_pairing_v5 vectors.
