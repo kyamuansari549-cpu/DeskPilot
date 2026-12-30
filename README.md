@@ -326,3 +326,11 @@ focused and unobstructed. Use one non-sensitive line of up to 500 printable
 characters. Stop or Pause cancels this flow. Check partial input before
 starting again. The temporary file remains and the open text is unsaved.
 Other apps do not have this dedicated launch and readback flow.
+
+### Floating command bar
+
+Double-click DeskPilot.bat. Click **Control computer** to type, or use
+the microphone icon to dictate. Check the scope shown below your draft
+before pressing Enter or the up arrow. The pause and stop controls appear
+during a task. Escape stops a running task or collapses the idle panel.
+Drag the border to reposition it. Right-click for the avatar or Quit.

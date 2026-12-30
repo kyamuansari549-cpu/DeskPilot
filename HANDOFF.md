@@ -91,3 +91,10 @@ Notepad. The regular desktop route remains separate. Windows ran 113 tests
 with one Linux-only skip and no failures. A hidden Tk smoke test used a
 synthetic Hindi transcript, reviewed Start and a mocked navigation worker.
 An input device was detected. Real speech recognition remains unverified.
+
+## Phase 12 - Floating UI
+
+Matched the supplied Windows idle reference at 300 x 45 pixels, centered
+23 pixels from the top. Clicking expands a custom task and review panel.
+Windows UI checks covered sizing, transcript review, draft retention,
+pause, resume, stop and reset. 114 tests ran with one Linux-only skip.

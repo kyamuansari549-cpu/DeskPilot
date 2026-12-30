@@ -2,30 +2,8 @@
 
 Run:  python app.py     (or double-click DeskPilot.bat)
 
-A small always-on-top dark bar at the top of the screen:
-  [drag grip] [task box................] [Mic] [Start/Stop] [x]
-  status line: current step / state
-
-- Type a task, or press Mic and speak (Hindi/Hinglish/English, en-IN).
-  Press Mic again to stop recording; the recognised text lands in the
-  task box so you can check/edit it before starting.
-- Start runs the agent in a background thread. Normal actions run
-  without asking; only dangerous actions (decided by agent core)
-  pop up a Yes/No approval.
-- Stop asks the agent to halt at the next step boundary.
-
-Voice needs: SpeechRecognition + sounddevice + numpy (requirements.txt)
-and an internet connection (Google Web Speech API, free). If the mic or
-libraries are missing, the bar shows a clear error instead of crashing;
-you can still type, or use Windows dictation (Win+H) into the task box.
-
-Avatar mode (v3, MuseDive-style): press "Avatar" on the bar to shrink
-DeskPilot into a small floating pixel face in the screen corner.
-Click the face to bring the bar back, drag it anywhere, right-click
-for a menu (open bar / voice / quit). The face animates with state:
-idle (blinks, smiles), listening (pulsing ring, mouth moves),
-thinking/working (spinning ring, moving dots), alert (red ring while
-an approval is waiting), done (happy eyes), error (crossed eyes).
+Click Control computer to expand. Use the microphone for dictation,
+Enter to start and Escape to stop or collapse. Right-click for the menu.
 """
 
 from __future__ import annotations
@@ -36,6 +14,7 @@ import subprocess
 import queue
 import threading
 import tkinter as tk
+from command_bar import CommandBar, SLATE
 
 # ---------------------------------------------------------------- theme
 BG = "#1b1e24"
@@ -101,7 +80,7 @@ class Pause:
         self.generation += 1
 
 
-class DeskPilotBar:
+class DeskPilotBar(CommandBar):
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.ui_queue: queue.Queue = queue.Queue()
@@ -119,66 +98,14 @@ class DeskPilotBar:
         self._avatar_drag: dict = {}
         self._tooltip: tk.Toplevel | None = None
 
-        root.overrideredirect(True)          # no title bar: floating pill
-        root.attributes("-topmost", True)    # always on top
-        root.configure(bg=BG)
-        width, height = 800, 74
-        x = max(0, (root.winfo_screenwidth() - width) // 2)
-        root.geometry(f"{width}x{height}+{x}+12")
-
-        top = tk.Frame(root, bg=BG)
-        top.pack(fill="x", padx=8, pady=(8, 2))
-
-        grip = tk.Label(top, text="::", bg=BG, fg=FG_DIM, font=FONT,
-                        cursor="fleur")
-        grip.pack(side="left", padx=(0, 6))
-        grip.bind("<ButtonPress-1>", self._drag_start)
-        grip.bind("<B1-Motion>", self._drag_move)
-        tk.Label(top, text="DeskPilot", bg=BG, fg=ACCENT,
-                 font=("Segoe UI", 10, "bold")).pack(side="left", padx=(0, 8))
-
-        self.entry = tk.Entry(top, bg=BG_ENTRY, fg=FG, insertbackground=FG,
-                              relief="flat", font=FONT)
-        self.entry.pack(side="left", fill="x", expand=True, ipady=5, padx=(0, 6))
-        self.entry.bind("<Return>", lambda _e: self.toggle_run())
-        self.entry.bind("<KeyRelease>", self.preview_scope)
-        self.entry.focus_set()
-
-        self.mic_btn = self._button(top, "Mic", self.toggle_record)
-        self.pause_btn = self._button(top, "Pause", self.toggle_pause)
-        self.pause_btn.configure(state="disabled")
-        self.run_btn = self._button(top, "Start", self.toggle_run, accent=True)
-        self._button(top, "Avatar", self.show_avatar)
-        self._button(top, "x", root.destroy)
-
-        self.status = tk.Label(root, text="Ready. Task likho ya Mic dabakar bolo.",
-                               bg=BG, fg=FG_DIM, font=FONT_SMALL, anchor="w")
-        self.status.pack(fill="x", padx=12, pady=(0, 6))
-
+        self.build_panel()
         self._build_avatar()
         root.after(100, self._poll_queue)
         root.after(120, self._animate_avatar)
 
-    # ------------------------------------------------------------ widgets
-    def _button(self, parent, text, command, accent=False):
-        btn = tk.Button(parent, text=text, command=command, relief="flat",
-                        bg=ACCENT if accent else BG_ENTRY,
-                        fg="#10201c" if accent else FG,
-                        activebackground=ACCENT, activeforeground="#10201c",
-                        font=FONT, padx=10, pady=3, cursor="hand2")
-        btn.pack(side="left", padx=(0, 6))
-        return btn
-
-    def _drag_start(self, event):
-        self._drag_xy = (event.x_root - self.root.winfo_x(),
-                         event.y_root - self.root.winfo_y())
-
-    def _drag_move(self, event):
-        dx, dy = self._drag_xy
-        self.root.geometry(f"+{event.x_root - dx}+{event.y_root - dy}")
-
-    def set_status(self, text: str, color: str = FG_DIM) -> None:
-        self.status.configure(text=text[:140], fg=color)
+    def set_status(self, text: str, color: str = SLATE) -> None:
+        self.status.configure(text=text[:140], fg="#ffbaba" if color == DANGER else color)
+        self.sync_controls()
 
     # ------------------------------------------------------------ avatar
     def _build_avatar(self) -> None:
@@ -226,12 +153,14 @@ class DeskPilotBar:
         self._avatar_visible = False
         if self._avatar_win is not None:
             self._avatar_win.withdraw()
+        self.resize(False)
         self.root.deiconify()
         self.root.lift()
         self.entry.focus_set()
 
     def _set_avatar_state(self, state: str) -> None:
         self.avatar_state = state
+        self.draw_state()
         if self._avatar_visible:
             self._draw_avatar()
 
@@ -271,7 +200,7 @@ class DeskPilotBar:
             menu.add_command(label="Kaam roko", command=self.toggle_run)
         menu.add_separator()
         menu.add_command(label="DeskPilot band karo",
-                         command=self.root.destroy)
+                         command=self.quit_panel)
         menu.tk_popup(event.x_root, event.y_root)
 
     def _avatar_voice(self) -> None:
@@ -302,6 +231,8 @@ class DeskPilotBar:
 
     def _animate_avatar(self) -> None:
         self._anim_frame += 1
+        if not self.small and self.avatar_state in ("listening","thinking"):
+            self.draw_state()
         if self._avatar_visible:
             self._draw_avatar()
         self.root.after(120, self._animate_avatar)
@@ -478,14 +409,16 @@ class DeskPilotBar:
 
     # ------------------------------------------------------------ run/stop
     def preview_scope(self, event=None):
+        if event and event.keysym in ("Return", "Escape"):
+            return
         if self.recording or (self.worker and self.worker.is_alive()):
             return
         from navigation import extract_text
         if (os.getenv("PROVIDER", "").strip().lower() == "muse" and
                 extract_text(self.entry.get().strip()) is not None):
-            self.set_status("Notepad only: blank editor + text Muse ko jayega. Review karke Start dabao.")
+            self.set_status("Notepad only · Muse receives the blank editor and text")
         else:
-            self.set_status("Desktop mode: screen aur controls share honge. Review karke Start dabao.")
+            self.set_status("Desktop mode · Screen and visible controls will be shared")
 
     def toggle_pause(self):
         self.pause.toggle()
@@ -550,6 +483,7 @@ class DeskPilotBar:
         self.run_btn.configure(text="Start", bg=ACCENT, fg="#10201c",
                                state="normal")
         self.entry.configure(state="normal")
+        self.sync_controls()
         self.entry.focus_set()
         ok = message.startswith("Ho gaya")
         if os.name == "nt" and os.getenv("VOICE_STATUS") == "1":
@@ -572,7 +506,7 @@ class DeskPilotBar:
         self.recording = True
         self._record_stop = threading.Event()
         self.mic_btn.configure(text="Stop", bg=DANGER, fg="#ffffff")
-        self.set_status("Boliye... ho jaye to Mic dobara dabao.")
+        self.set_status("Listening… Press the red square to transcribe.")
         self._set_avatar_state("listening")
         threading.Thread(target=self._record_and_transcribe,
                          daemon=True).start()
