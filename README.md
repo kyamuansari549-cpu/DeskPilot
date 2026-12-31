@@ -27,8 +27,11 @@ Muse provider selection, and voice and privacy settings.
   cannot detect all sensitive content or other visible windows.
 * Detailed logs are off by default. Set `DESKPILOT_LOGS=1` only when debugging.
   Logs may contain prompts and typed text. Screens and visible controls go to the selected provider.
-* Set `VOICE_LANGUAGE=hi-IN` for Hindi recognition or keep `en-IN` for Indian English.
-  The microphone sends recordings to Google. Review the transcript before starting.
+* Set `VOICE_LANGUAGE=hi-IN` for Hindi recognition (best for Hinglish) or
+  `en-IN` for Indian English. Recognition is offline with TinyASR on this
+  computer; the first use of a language downloads its ~30 MB model pack,
+  after that the microphone needs no internet and recordings never leave
+  the machine. Review the transcript before starting.
   Set `VOICE_STATUS=1` for Windows offline spoken completion or stop notifications.
 
 ### Experimental personal Muse provider
@@ -312,11 +315,12 @@ On Windows with PROVIDER=muse, type or dictate one of these commands.
 - Notepad kholo aur likho Namaste
 - नोटपैड खोलो और लिखो नमस्ते दुनिया
 
-Use Mic to begin and press it again to transcribe via Google. Check the
+Use Mic to begin and press it again to transcribe offline (TinyASR). Check the
 transcript and the scope label before Start. **Notepad only** runs the
 restricted flow. Other tasks use the general desktop agent and can send
-desktop screenshots and visible controls. Voice language defaults to en-IN.
-Set VOICE_LANGUAGE=hi-IN in .env and restart for Hindi recognition.
+desktop screenshots and visible controls. Voice language defaults to en-IN;
+set VOICE_LANGUAGE=hi-IN in .env and restart for Hindi recognition. The
+first mic use downloads the language pack (~30 MB); after that it is offline.
 
 The restricted flow makes up to three Muse requests (launch decision,
 click and typing). It opens a temporary file via Windows Notepad, checks

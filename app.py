@@ -515,7 +515,6 @@ class DeskPilotBar(CommandBar):
         try:
             import numpy as np
             import sounddevice as sd
-            import speech_recognition as sr
         except ImportError:
             self.ui_queue.put(("voice_error",
                                "Voice library nahi mili. Chalao: pip install "
@@ -528,20 +527,19 @@ class DeskPilotBar(CommandBar):
                 frames.append(indata.copy())
 
             with sd.InputStream(samplerate=SAMPLE_RATE, channels=1,
-                                dtype="int16", callback=callback):
+                                dtype="float32", callback=callback):
                 self._record_stop.wait(MAX_RECORD_SECONDS)
             if not frames:
                 raise RuntimeError("kuch suna nahi")
-            raw = np.concatenate(frames).tobytes()
-            audio = sr.AudioData(raw, SAMPLE_RATE, 2)
-            text = sr.Recognizer().recognize_google(audio, language=os.getenv("VOICE_LANGUAGE", "en-IN"))
+            samples = np.concatenate(frames).reshape(-1)
+            # Offline TinyASR: the recording never leaves this computer.
+            import tinyasr_stt
+            text = tinyasr_stt.transcribe(
+                samples, os.getenv("VOICE_LANGUAGE", "en-IN"))
             self.ui_queue.put(("voice_text", text))
         except Exception as exc:  # noqa: BLE001
-            name = type(exc).__name__
-            if name == "UnknownValueError":
-                msg = "Awaaz samajh nahi aayi. Thoda saaf/paas se bolkar dobara try karo."
-            elif name == "RequestError":
-                msg = "Voice service tak nahi pahuncha - internet check karo."
+            if type(exc).__name__ == "SpeechError":
+                msg = str(exc)
             elif "PortAudio" in str(exc) or "device" in str(exc).lower():
                 msg = "Mic nahi mila. Mic jodo / Windows mic permission check karo."
             else:

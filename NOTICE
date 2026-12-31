@@ -22,3 +22,9 @@ Ideas adapted, rewritten for Windows in our own words:
   and MusePairingSession (themselves adapted from Meta's Apache-2.0
   Muse Gadget SDK) and rewritten in Python. Test vectors are the SDK's
   published link_pairing_v5 vectors.
+
+Voice recognition uses TinyASR by Dmytro Karaush / Telegram Messenger
+(Apache License 2.0): https://github.com/dkaraush/tinyasr and the model
+packs at https://huggingface.co/TelegramMessenger/TinyASR, through the
+independent pytinyasr Python bindings. The bundled Silero VAD model is
+MIT-licensed. Training data is mainly YODAS v3 (CC BY 3.0).
